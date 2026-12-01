@@ -31,7 +31,7 @@ public class RankCalculatorTest
 		Set<String> ignoredRanks, Map<String, LocalDate> custom)
 	{
 		RankCalculator.Member m = new RankCalculator.Member(name, title, TITLES.getOrDefault(title.toLowerCase(), 0), joined);
-		return RankCalculator.evaluate(m, RULES, ignoredMembers, ignoredRanks, custom, TITLES, TODAY);
+		return RankCalculator.evaluate(m, RULES, ignoredMembers, ignoredRanks, custom, TITLES, TODAY, true);
 	}
 
 	private static MemberStatus eval(String name, String title, LocalDate joined)
@@ -50,10 +50,37 @@ public class RankCalculatorTest
 	}
 
 	@Test
-	public void okWhenAtOrAboveTarget()
+	public void okWhenAtTarget()
 	{
 		assertEquals(MemberStatus.State.OK, eval("a", "Captain", TODAY.minusDays(31)).getState());
-		assertEquals(MemberStatus.State.OK, eval("a", "General", TODAY.minusDays(31)).getState());
+	}
+
+	@Test
+	public void tooHighWhenRuleRankAboveTarget()
+	{
+		MemberStatus s = eval("a", "General", TODAY.minusDays(31));
+		assertEquals(MemberStatus.State.TOO_HIGH, s.getState());
+		assertEquals("Captain", s.getTargetTitle());
+		// Ranked before reaching the first rule.
+		MemberStatus early = eval("b", "Sergeant", TODAY.minusDays(1));
+		assertEquals(MemberStatus.State.TOO_HIGH, early.getState());
+		assertNull(early.getTargetTitle());
+	}
+
+	@Test
+	public void specialRanksAreNeverTooHigh()
+	{
+		// Wrath isn't one of the rule ranks, so a high rank there isn't about time in the clan.
+		assertEquals(MemberStatus.State.OK, eval("a", "Wrath", TODAY.minusDays(31)).getState());
+		assertEquals(MemberStatus.State.TOO_NEW, eval("b", "Wrath", TODAY.minusDays(1)).getState());
+	}
+
+	@Test
+	public void tooHighCanBeTurnedOff()
+	{
+		RankCalculator.Member m = new RankCalculator.Member("a", "General", 5, TODAY.minusDays(31));
+		assertEquals(MemberStatus.State.OK, RankCalculator.evaluate(m, RULES, Collections.emptySet(), Collections.emptySet(),
+			Collections.emptyMap(), TITLES, TODAY, false).getState());
 	}
 
 	@Test

@@ -12,8 +12,10 @@ public class MemberStatus
 	{
 		/** Member has been around long enough for a higher rank. */
 		RANK_UP,
-		/** Member's rank matches (or is above) what the rules ask for. */
+		/** Member's rank matches what the rules ask for. */
 		OK,
+		/** Member has a rank from the rules that is above what their time in the clan gives. */
+		TOO_HIGH,
 		/** Member has not reached the first rule yet. */
 		TOO_NEW,
 		/** Member is on the ignore list. */
@@ -43,6 +45,17 @@ public class MemberStatus
 	public boolean needsRankUp()
 	{
 		return state == State.RANK_UP;
+	}
+
+	public boolean isRankTooHigh()
+	{
+		return state == State.TOO_HIGH;
+	}
+
+	/** Rank up or ranked higher than expected. */
+	public boolean needsAttention()
+	{
+		return needsRankUp() || isRankTooHigh();
 	}
 
 	public boolean isIgnored()

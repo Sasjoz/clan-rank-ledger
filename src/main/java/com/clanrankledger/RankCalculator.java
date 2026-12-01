@@ -33,6 +33,7 @@ public final class RankCalculator
 	 * @param ignoredRanks    normalized rank titles
 	 * @param customDates     normalized member name -> custom join date
 	 * @param titleToRankId   normalized title -> clan rank id, for titles this clan uses
+	 * @param flagTooHigh     whether to report members whose rule rank is above what their time gives
 	 */
 	public static List<MemberStatus> evaluate(
 		List<Member> members,
@@ -41,12 +42,13 @@ public final class RankCalculator
 		Set<String> ignoredRanks,
 		Map<String, LocalDate> customDates,
 		Map<String, Integer> titleToRankId,
-		LocalDate today)
+		LocalDate today,
+		boolean flagTooHigh)
 	{
 		List<MemberStatus> out = new ArrayList<>(members.size());
 		for (Member m : members)
 		{
-			out.add(evaluate(m, rules, ignoredMembers, ignoredRanks, customDates, titleToRankId, today));
+			out.add(evaluate(m, rules, ignoredMembers, ignoredRanks, customDates, titleToRankId, today, flagTooHigh));
 		}
 		return out;
 	}
@@ -58,7 +60,8 @@ public final class RankCalculator
 		Set<String> ignoredRanks,
 		Map<String, LocalDate> customDates,
 		Map<String, Integer> titleToRankId,
-		LocalDate today)
+		LocalDate today,
+		boolean flagTooHigh)
 	{
 		String key = ConfigText.normalize(m.getName());
 		LocalDate custom = customDates.get(key);
@@ -101,7 +104,7 @@ public final class RankCalculator
 				b.nextTitle(next.getTitle()).daysUntilNext(next.getDays() - days);
 			}
 
-			b.state(stateFor(m, target, rules, titleToRankId));
+			b.state(stateFor(m, target, rules, titleToRankId, flagTooHigh));
 		}
 		else
 		{
@@ -120,28 +123,43 @@ public final class RankCalculator
 		return b.build();
 	}
 
-	private static MemberStatus.State stateFor(Member m, RankRule target, List<RankRule> rules, Map<String, Integer> titleToRankId)
+	private static MemberStatus.State stateFor(Member m, RankRule target, List<RankRule> rules, Map<String, Integer> titleToRankId,
+		boolean flagTooHigh)
 	{
+		// Only ranks from the rules can be "too high"; special ranks (Administrator, Maxed, ...) aren't time based.
+		int currentIdx = indexOf(rules, m.getTitle());
+		boolean onLadder = currentIdx >= 0;
+
 		if (target == null)
 		{
-			return MemberStatus.State.TOO_NEW;
+			return onLadder && flagTooHigh ? MemberStatus.State.TOO_HIGH : MemberStatus.State.TOO_NEW;
 		}
 
+		int cmp;
 		Integer targetRankId = titleToRankId.get(ConfigText.normalize(target.getTitle()));
 		if (targetRankId != null)
 		{
-			return m.getRankId() < targetRankId ? MemberStatus.State.RANK_UP : MemberStatus.State.OK;
+			cmp = Integer.compare(m.getRankId(), targetRankId);
+		}
+		else if (onLadder)
+		{
+			// Target title isn't one this clan uses; fall back to the order in the rules.
+			cmp = Integer.compare(currentIdx, indexOf(rules, target.getTitle()));
+		}
+		else
+		{
+			return MemberStatus.State.UNKNOWN_TARGET;
 		}
 
-		// Target title isn't one this clan uses; fall back to the order in the rules
-		// if the member's current title is part of them.
-		int currentIdx = indexOf(rules, m.getTitle());
-		int targetIdx = indexOf(rules, target.getTitle());
-		if (currentIdx >= 0)
+		if (cmp < 0)
 		{
-			return currentIdx < targetIdx ? MemberStatus.State.RANK_UP : MemberStatus.State.OK;
+			return MemberStatus.State.RANK_UP;
 		}
-		return MemberStatus.State.UNKNOWN_TARGET;
+		if (cmp > 0 && onLadder && flagTooHigh)
+		{
+			return MemberStatus.State.TOO_HIGH;
+		}
+		return MemberStatus.State.OK;
 	}
 
 	private static int indexOf(List<RankRule> rules, String title)

@@ -16,7 +16,7 @@ public interface ClanRankLedgerConfig extends Config
 	String IGNORED_RANKS = "ignoredRanks";
 	String IGNORED_MEMBERS = "ignoredMembers";
 	String JOIN_DATE_OVERRIDES = "joinDateOverrides";
-	String MEMBER_LIST_ONLY_RANK_UPS = "memberListOnlyRankUps";
+	String MEMBER_LIST_FILTER = "memberListFilter";
 
 	String DEFAULT_RULES = "3=Corporal\n"
 		+ "7=Sergeant\n"
@@ -96,6 +96,18 @@ public interface ClanRankLedgerConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "flagTooHigh",
+		name = "Flag ranks higher than expected",
+		description = "Also show members whose rank from the rules is above what their time in the clan gives, e.g. a General after 20 days",
+		section = rulesSection,
+		position = 2
+	)
+	default boolean flagTooHigh()
+	{
+		return true;
+	}
+
+	@ConfigItem(
 		keyName = IGNORED_RANKS,
 		name = "Ignored ranks",
 		description = "Rank titles that are never suggested for a rank up (comma or line separated), e.g. Wrath, Justiciar",
@@ -160,7 +172,7 @@ public interface ClanRankLedgerConfig extends Config
 		name = "Show target rank",
 		description = "Show the rank the member should get next to their current rank, e.g. Captain -> General",
 		section = highlightSection,
-		position = 2
+		position = 3
 	)
 	default boolean showTargetRank()
 	{
@@ -168,13 +180,25 @@ public interface ClanRankLedgerConfig extends Config
 	}
 
 	@ConfigItem(
-		keyName = MEMBER_LIST_ONLY_RANK_UPS,
-		name = "Only show rank-ups",
-		description = "Toggled with the button in the clan Member list",
+		keyName = "tooHighColor",
+		name = "Higher than expected colour",
+		description = "Colour used for members whose rank is higher than their time in the clan gives",
+		section = highlightSection,
+		position = 2
+	)
+	default Color tooHighColor()
+	{
+		return new Color(0xFF8C42);
+	}
+
+	@ConfigItem(
+		keyName = MEMBER_LIST_FILTER,
+		name = "Member list filter",
+		description = "Cycled with the button in the clan Member list",
 		hidden = true
 	)
-	default boolean memberListOnlyRankUps()
+	default MemberListFilter memberListFilter()
 	{
-		return false;
+		return MemberListFilter.ALL;
 	}
 }

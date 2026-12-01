@@ -1,5 +1,6 @@
 package com.clanrankledger;
 
+import java.awt.Color;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -114,10 +115,11 @@ class MemberListDecorator
 		}
 
 		forgetRedrawnWidgets();
-		updateToggleButton(config.memberListOnlyRankUps());
+		MemberListFilter mode = config.memberListFilter();
+		updateToggleButton(mode);
 
 		boolean highlight = config.highlightMemberList() && !statuses.isEmpty();
-		boolean filter = config.memberListOnlyRankUps() && !statuses.isEmpty();
+		boolean filter = mode != MemberListFilter.ALL && !statuses.isEmpty();
 
 		if (highlight)
 		{
@@ -130,7 +132,7 @@ class MemberListDecorator
 
 		if (filter)
 		{
-			applyFilter(nameColumn, statuses);
+			applyFilter(nameColumn, statuses, mode);
 		}
 		else
 		{
@@ -170,16 +172,15 @@ class MemberListDecorator
 
 	private void applyHighlight(Widget nameColumn, Map<String, MemberStatus> statuses)
 	{
-		int color = config.highlightColor().getRGB() & 0xFFFFFF;
 		Set<Widget> wanted = Collections.newSetFromMap(new IdentityHashMap<>());
 		Map<Integer, MemberStatus> rankUpRows = new HashMap<>();
 
 		for (Widget w : textChildren(nameColumn))
 		{
 			MemberStatus s = statuses.get(ConfigText.normalize(originalText(w)));
-			if (s != null && s.needsRankUp())
+			if (s != null && s.needsAttention())
 			{
-				setText(w, color, originalText(w));
+				setText(w, colorFor(s), originalText(w));
 				wanted.add(w);
 				rankUpRows.put(originalY(w), s);
 			}
@@ -197,14 +198,14 @@ class MemberListDecorator
 				{
 					continue;
 				}
-				setText(w, color, config.showTargetRank() && s.getTargetTitle() != null
+				setText(w, colorFor(s), config.showTargetRank() && s.getTargetTitle() != null
 					? base + TARGET_SEPARATOR + s.getTargetTitle()
 					: base);
 				wanted.add(w);
 			}
 		}
 
-		highlightRankDropdown(statuses, color, wanted);
+		highlightRankDropdown(statuses, wanted);
 
 		texts.entrySet().removeIf(e ->
 		{
@@ -253,7 +254,7 @@ class MemberListDecorator
 	 * When the "Set rank for NAME:" dropdown is open for a member who needs a rank up,
 	 * highlight the rank they should get.
 	 */
-	private void highlightRankDropdown(Map<String, MemberStatus> statuses, int color, Set<Widget> wanted)
+	private void highlightRankDropdown(Map<String, MemberStatus> statuses, Set<Widget> wanted)
 	{
 		// The dropdown can live in a nested or separate interface, so look at everything
 		// visible except the (large) member list columns.
@@ -284,10 +285,11 @@ class MemberListDecorator
 				break;
 			}
 		}
-		if (member == null || !member.needsRankUp() || member.getTargetTitle() == null)
+		if (member == null || !member.needsAttention() || member.getTargetTitle() == null)
 		{
 			return;
 		}
+		int color = colorFor(member);
 
 		String target = ConfigText.normalize(member.getTargetTitle());
 		for (Widget w : candidates)
@@ -299,6 +301,12 @@ class MemberListDecorator
 				wanted.add(w);
 			}
 		}
+	}
+
+	private int colorFor(MemberStatus s)
+	{
+		Color c = s.isRankTooHigh() ? config.tooHighColor() : config.highlightColor();
+		return c.getRGB() & 0xFFFFFF;
 	}
 
 	private static void collectTexts(Widget w, List<Widget> out, int depth)
@@ -330,7 +338,7 @@ class MemberListDecorator
 
 	// ---------------------------------------------------------------- toggle button
 
-	private void updateToggleButton(boolean on)
+	private void updateToggleButton(MemberListFilter mode)
 	{
 		if (buttonText == null || !isChildOf(buttonParent, buttonText))
 		{
@@ -340,8 +348,24 @@ class MemberListDecorator
 		{
 			return;
 		}
-		String text = on ? "Showing: Rank-ups" : "Showing: All";
-		int color = buttonHovered ? BUTTON_HOVER_COLOR : (on ? (config.highlightColor().getRGB() & 0xFFFFFF) : BUTTON_TEXT_COLOR);
+		String text = mode.getButtonText();
+		int color;
+		if (buttonHovered)
+		{
+			color = BUTTON_HOVER_COLOR;
+		}
+		else if (mode == MemberListFilter.RANK_UPS)
+		{
+			color = config.highlightColor().getRGB() & 0xFFFFFF;
+		}
+		else if (mode == MemberListFilter.TOO_HIGH)
+		{
+			color = config.tooHighColor().getRGB() & 0xFFFFFF;
+		}
+		else
+		{
+			color = BUTTON_TEXT_COLOR;
+		}
 		if (!text.equals(buttonText.getText()) || buttonText.getTextColor() != color)
 		{
 			buttonText.setText(text);
@@ -383,9 +407,9 @@ class MemberListDecorator
 		buttonText.setXTextAlignment(WidgetTextAlignment.CENTER);
 		buttonText.setYTextAlignment(WidgetTextAlignment.CENTER);
 		buttonText.setTextColor(BUTTON_TEXT_COLOR);
-		buttonText.setText("Showing: All");
+		buttonText.setText(MemberListFilter.ALL.getButtonText());
 		buttonText.setName("Member list");
-		buttonText.setAction(0, "Toggle rank-ups only");
+		buttonText.setAction(0, "Change filter");
 		buttonText.setHasListener(true);
 		buttonText.setNoClickThrough(true);
 		buttonText.setOnOpListener((JavaScriptCallback) ev -> toggleHandler.run());
@@ -399,7 +423,7 @@ class MemberListDecorator
 	private void setHovered(boolean hovered)
 	{
 		buttonHovered = hovered;
-		updateToggleButton(config.memberListOnlyRankUps());
+		updateToggleButton(config.memberListFilter());
 	}
 
 	private static void layoutButtonPart(Widget w)
@@ -441,7 +465,7 @@ class MemberListDecorator
 
 	// ---------------------------------------------------------------- filter
 
-	private void applyFilter(Widget nameColumn, Map<String, MemberStatus> statuses)
+	private void applyFilter(Widget nameColumn, Map<String, MemberStatus> statuses, MemberListFilter mode)
 	{
 		// Name rows, by their original Y.
 		List<Widget> names = textChildren(nameColumn);
@@ -493,7 +517,7 @@ class MemberListDecorator
 		for (Widget w : names)
 		{
 			MemberStatus s = statuses.get(ConfigText.normalize(originalText(w)));
-			if (s != null && s.needsRankUp())
+			if (s != null && mode.keeps(s))
 			{
 				keepRows.add(rowOf(originalY(w), top, rowHeight));
 			}

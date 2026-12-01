@@ -108,8 +108,12 @@ public class ClanRankLedgerPlugin extends Plugin
 	{
 		memberListDecorator.setToggleHandler(() ->
 		{
-			configManager.setConfiguration(ClanRankLedgerConfig.GROUP, ClanRankLedgerConfig.MEMBER_LIST_ONLY_RANK_UPS,
-				!config.memberListOnlyRankUps());
+			MemberListFilter next = MemberListFilter.values()[(config.memberListFilter().ordinal() + 1) % MemberListFilter.values().length];
+			if (next == MemberListFilter.TOO_HIGH && !config.flagTooHigh())
+			{
+				next = MemberListFilter.ALL;
+			}
+			configManager.setConfiguration(ClanRankLedgerConfig.GROUP, ClanRankLedgerConfig.MEMBER_LIST_FILTER, next);
 			memberListDirty = true;
 		});
 		panel = new ClanRankLedgerPanel(this);
@@ -266,7 +270,8 @@ public class ClanRankLedgerPlugin extends Plugin
 			ConfigText.normalizedSet(ConfigText.parseList(config.ignoredRanks())),
 			ConfigText.normalizedDates(ConfigText.parseDates(config.joinDateOverrides())),
 			titleToRankId,
-			LocalDate.now());
+			LocalDate.now(),
+			config.flagTooHigh());
 
 		Map<String, MemberStatus> byName = new HashMap<>();
 		for (MemberStatus s : results)
@@ -318,6 +323,14 @@ public class ClanRankLedgerPlugin extends Plugin
 				msg.append(text, " and " + (rankUps.size() - LOGIN_CHECK_MAX_NAMES) + " more");
 			}
 			msg.append(text, ".");
+		}
+
+		long tooHigh = results.stream().filter(MemberStatus::isRankTooHigh).count();
+		if (tooHigh > 0)
+		{
+			msg.append(text, " ")
+				.append(names, String.valueOf(tooHigh))
+				.append(text, (tooHigh == 1 ? " member is" : " members are") + " ranked higher than expected.");
 		}
 
 		chatMessageManager.queue(QueuedMessage.builder()

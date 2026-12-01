@@ -19,7 +19,8 @@ A RuneLite plugin for clan staff that shows which members are due a rank up base
   540=Admiral
   ```
 - **Member list highlight**: members who need a rank up are coloured in the in-game clan *Member list*, and their rank shows the target, e.g. `Captain -> General`.
-- **Showing: All / Rank-ups** button at the top of the Member list: hides everyone who doesn't need a rank up.
+- **Higher than expected**: members whose rank from your rules is above what their time in the clan gives (e.g. a General after 20 days) are shown in their own colour. Special ranks like Administrator or Maxed are never flagged. Can be turned off.
+- **Showing: All / Rank-ups / Too high** button at the top of the Member list: click to cycle what the list shows.
 - When you open a member's **Set rank** dropdown, the rank they should get is highlighted.
 - **Side panel** with search and an *Only members needing a rank up* filter. Right-click a member to:
   - ignore / un-ignore them

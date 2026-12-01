@@ -23,6 +23,7 @@ import javax.swing.BoxLayout;
 import javax.swing.JComponent;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
+import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JMenuItem;
@@ -44,6 +45,12 @@ import net.runelite.client.ui.PluginPanel;
 class ClanRankLedgerPanel extends PluginPanel
 {
 	private static final Color RANK_UP_COLOR = new Color(0x3CFF3C);
+	private static final Color TOO_HIGH_COLOR = new Color(0xFF8C42);
+
+	private static final String SHOW_RANK_UPS = "Needs a rank up";
+	private static final String SHOW_TOO_HIGH = "Ranked higher than expected";
+	private static final String SHOW_ATTENTION = "Needs any change";
+	private static final String SHOW_ALL = "All members";
 	private static final Color MUTED_COLOR = ColorScheme.LIGHT_GRAY_COLOR.darker();
 	private static final Color WARN_COLOR = new Color(0xFFB347);
 
@@ -52,7 +59,7 @@ class ClanRankLedgerPanel extends PluginPanel
 	private final JLabel titleLabel = new JLabel("Clan Rank Ledger");
 	private final JLabel summaryLabel = new JLabel(" ");
 	private final JTextField searchField = new JTextField();
-	private final JCheckBox onlyRankUps = new JCheckBox("Only members needing a rank up", true);
+	private final JComboBox<String> showFilter = new JComboBox<>(new String[]{SHOW_RANK_UPS, SHOW_TOO_HIGH, SHOW_ATTENTION, SHOW_ALL});
 	private final JCheckBox showIgnored = new JCheckBox("Show ignored members", false);
 	private final DefaultListModel<MemberStatus> model = new DefaultListModel<>();
 	private final JList<MemberStatus> list = new JList<>(model);
@@ -115,7 +122,10 @@ class ClanRankLedgerPanel extends PluginPanel
 			}
 		});
 
-		for (JCheckBox cb : new JCheckBox[]{onlyRankUps, showIgnored})
+		showFilter.setFont(FontManager.getRunescapeSmallFont());
+		showFilter.addActionListener(e -> applyFilter());
+
+		for (JCheckBox cb : new JCheckBox[]{showIgnored})
 		{
 			cb.setOpaque(false);
 			cb.setFont(FontManager.getRunescapeSmallFont());
@@ -124,8 +134,10 @@ class ClanRankLedgerPanel extends PluginPanel
 
 		JLabel searchLabel = new JLabel("Search");
 		searchLabel.setFont(FontManager.getRunescapeSmallFont());
+		JLabel showLabel = new JLabel("Show");
+		showLabel.setFont(FontManager.getRunescapeSmallFont());
 
-		for (JComponent c : new JComponent[]{top, summaryLabel, searchLabel, searchField, onlyRankUps, showIgnored})
+		for (JComponent c : new JComponent[]{top, summaryLabel, searchLabel, searchField, showLabel, showFilter, showIgnored})
 		{
 			c.setAlignmentX(Component.LEFT_ALIGNMENT);
 			c.setMaximumSize(new Dimension(Integer.MAX_VALUE, c.getPreferredSize().height));
@@ -198,7 +210,7 @@ class ClanRankLedgerPanel extends PluginPanel
 		titleLabel.setText(clanName != null ? clanName : "Clan Rank Ledger");
 		all = new ArrayList<>(statuses);
 		all.sort(Comparator
-			.comparing((MemberStatus s) -> !s.needsRankUp())
+			.comparing((MemberStatus s) -> s.needsRankUp() ? 0 : s.isRankTooHigh() ? 1 : 2)
 			.thenComparing(s -> s.getName().toLowerCase(Locale.ROOT)));
 
 		if (message != null)
@@ -208,7 +220,9 @@ class ClanRankLedgerPanel extends PluginPanel
 		else
 		{
 			long rankUps = all.stream().filter(MemberStatus::needsRankUp).count();
-			summaryLabel.setText(all.size() + " members, " + rankUps + " need a rank up");
+			long tooHigh = all.stream().filter(MemberStatus::isRankTooHigh).count();
+			summaryLabel.setText("<html>" + all.size() + " members, " + rankUps + " need a rank up"
+				+ (tooHigh > 0 ? "<br>" + tooHigh + " ranked higher than expected" : "") + "</html>");
 		}
 		applyFilter();
 	}
@@ -220,7 +234,10 @@ class ClanRankLedgerPanel extends PluginPanel
 		model.clear();
 		for (MemberStatus s : all)
 		{
-			if (onlyRankUps.isSelected() && !s.needsRankUp())
+			Object show = showFilter.getSelectedItem();
+			if ((SHOW_RANK_UPS.equals(show) && !s.needsRankUp())
+				|| (SHOW_TOO_HIGH.equals(show) && !s.isRankTooHigh())
+				|| (SHOW_ATTENTION.equals(show) && !s.needsAttention()))
 			{
 				continue;
 			}
@@ -323,22 +340,39 @@ class ClanRankLedgerPanel extends PluginPanel
 	private void copyRankUpList()
 	{
 		StringBuilder sb = new StringBuilder();
-		for (MemberStatus s : all)
-		{
-			if (s.needsRankUp())
-			{
-				sb.append(s.getName()).append(": ").append(s.getCurrentTitle())
-					.append(" -> ").append(s.getTargetTitle())
-					.append(" (").append(s.getDays()).append(" days)\n");
-			}
-		}
+		appendSection(sb, "Rank up:", MemberStatus::needsRankUp);
+		appendSection(sb, "Ranked higher than expected:", MemberStatus::isRankTooHigh);
 		if (sb.length() == 0)
 		{
-			JOptionPane.showMessageDialog(this, "Nobody needs a rank up right now.", "Clan Rank Ledger", JOptionPane.INFORMATION_MESSAGE);
+			JOptionPane.showMessageDialog(this, "Nobody needs a rank change right now.", "Clan Rank Ledger", JOptionPane.INFORMATION_MESSAGE);
 			return;
 		}
 		copyToClipboard(sb.toString().trim());
 		JOptionPane.showMessageDialog(this, "Rank-up list copied to clipboard.", "Clan Rank Ledger", JOptionPane.INFORMATION_MESSAGE);
+	}
+
+	private void appendSection(StringBuilder sb, String heading, java.util.function.Predicate<MemberStatus> filter)
+	{
+		boolean first = true;
+		for (MemberStatus s : all)
+		{
+			if (!filter.test(s))
+			{
+				continue;
+			}
+			if (first)
+			{
+				if (sb.length() > 0)
+				{
+					sb.append('\n');
+				}
+				sb.append(heading).append('\n');
+				first = false;
+			}
+			sb.append(s.getName()).append(": ").append(s.getCurrentTitle())
+				.append(" -> ").append(s.getTargetTitle() != null ? s.getTargetTitle() : "no rank yet")
+				.append(" (").append(s.getDays()).append(" days)\n");
+		}
 	}
 
 	private void exportSettings()
@@ -430,7 +464,7 @@ class ClanRankLedgerPanel extends PluginPanel
 				: (index % 2 == 0 ? ColorScheme.DARKER_GRAY_COLOR : ColorScheme.DARK_GRAY_COLOR));
 
 			name.setText(s.getName());
-			name.setForeground(s.needsRankUp() ? RANK_UP_COLOR : s.isIgnored() ? MUTED_COLOR : Color.WHITE);
+			name.setForeground(s.needsRankUp() ? RANK_UP_COLOR : s.isRankTooHigh() ? TOO_HIGH_COLOR : s.isIgnored() ? MUTED_COLOR : Color.WHITE);
 
 			rank.setText(rankLine(s));
 			rank.setForeground(s.getState() == MemberStatus.State.UNKNOWN_TARGET || s.getState() == MemberStatus.State.NO_JOIN_DATE
@@ -454,6 +488,8 @@ class ClanRankLedgerPanel extends PluginPanel
 			{
 				case RANK_UP:
 					return s.getCurrentTitle() + " → " + s.getTargetTitle();
+				case TOO_HIGH:
+					return s.getCurrentTitle() + " • expected " + (s.getTargetTitle() != null ? s.getTargetTitle() : "no rank yet");
 				case IGNORED_MEMBER:
 					return s.getCurrentTitle() + " • ignored member";
 				case IGNORED_RANK:
