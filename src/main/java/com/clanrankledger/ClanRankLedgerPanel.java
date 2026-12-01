@@ -58,6 +58,7 @@ class ClanRankLedgerPanel extends PluginPanel
 
 	private final JLabel titleLabel = new JLabel("Clan Rank Ledger");
 	private final JLabel summaryLabel = new JLabel(" ");
+	private final JLabel tooHighLabel = new JLabel(" ");
 	private final JTextField searchField = new JTextField();
 	private final JComboBox<String> showFilter = new JComboBox<>(new String[]{SHOW_RANK_UPS, SHOW_TOO_HIGH, SHOW_ATTENTION, SHOW_ALL});
 	private final JCheckBox showIgnored = new JCheckBox("Show ignored members", false);
@@ -90,6 +91,9 @@ class ClanRankLedgerPanel extends PluginPanel
 		titleLabel.setForeground(Color.WHITE);
 		summaryLabel.setFont(FontManager.getRunescapeSmallFont());
 		summaryLabel.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
+		tooHighLabel.setFont(FontManager.getRunescapeSmallFont());
+		tooHighLabel.setForeground(TOO_HIGH_COLOR);
+		tooHighLabel.setVisible(false);
 
 		JButton refresh = new JButton("Refresh");
 		refresh.setToolTipText("Reload members from the game");
@@ -138,7 +142,7 @@ class ClanRankLedgerPanel extends PluginPanel
 		JLabel showLabel = new JLabel("Show");
 		showLabel.setFont(FontManager.getRunescapeSmallFont());
 
-		for (JComponent c : new JComponent[]{top, summaryLabel, searchLabel, searchField, showLabel, showFilter, showIgnored})
+		for (JComponent c : new JComponent[]{top, summaryLabel, tooHighLabel, searchLabel, searchField, showLabel, showFilter, showIgnored})
 		{
 			c.setAlignmentX(Component.LEFT_ALIGNMENT);
 			c.setMaximumSize(new Dimension(Integer.MAX_VALUE, c.getPreferredSize().height));
@@ -217,14 +221,19 @@ class ClanRankLedgerPanel extends PluginPanel
 		if (message != null)
 		{
 			summaryLabel.setText(message);
+			summaryLabel.setToolTipText(message);
+			tooHighLabel.setVisible(false);
 		}
 		else
 		{
 			long rankUps = all.stream().filter(MemberStatus::needsRankUp).count();
 			long tooHigh = all.stream().filter(MemberStatus::isRankTooHigh).count();
-			summaryLabel.setText("<html>" + all.size() + " members, " + rankUps + " need a rank up"
-				+ (tooHigh > 0 ? "<br>" + tooHigh + " ranked higher than expected" : "") + "</html>");
+			summaryLabel.setText(all.size() + " members, " + rankUps + " need a rank up");
+			summaryLabel.setToolTipText(null);
+			tooHighLabel.setText(tooHigh + " ranked higher than expected");
+			tooHighLabel.setVisible(tooHigh > 0);
 		}
+		revalidate();
 		applyFilter();
 	}
 
