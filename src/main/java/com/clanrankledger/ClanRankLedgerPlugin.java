@@ -1,4 +1,4 @@
-package com.clanpromotions;
+package com.clanrankledger;
 
 import com.google.gson.Gson;
 import com.google.inject.Provides;
@@ -48,11 +48,11 @@ import net.runelite.client.ui.NavigationButton;
 
 @Slf4j
 @PluginDescriptor(
-	name = "Clan Promotions",
+	name = "Clan Rank Ledger",
 	description = "Shows which clan members are due a rank up based on how long they have been in the clan",
 	tags = {"clan", "rank", "promotion", "members", "join date", "staff"}
 )
-public class ClanPromotionsPlugin extends Plugin
+public class ClanRankLedgerPlugin extends Plugin
 {
 	private static final int MAX_RANK_ID = 127;
 	/** How long to wait for clan data after logging in before giving up (not in a clan). */
@@ -66,7 +66,7 @@ public class ClanPromotionsPlugin extends Plugin
 	private ClientThread clientThread;
 
 	@Inject
-	private ClanPromotionsConfig config;
+	private ClanRankLedgerConfig config;
 
 	@Inject
 	private ConfigManager configManager;
@@ -85,7 +85,7 @@ public class ClanPromotionsPlugin extends Plugin
 	/** Ticks left to print the login summary, or 0 if none is pending. */
 	private int loginCheckTicks;
 
-	private ClanPromotionsPanel panel;
+	private ClanRankLedgerPanel panel;
 	private NavigationButton navButton;
 
 	/** Latest evaluation, keyed by normalized member name. Written on the client thread. */
@@ -98,9 +98,9 @@ public class ClanPromotionsPlugin extends Plugin
 	private boolean memberListDirty;
 
 	@Provides
-	ClanPromotionsConfig provideConfig(ConfigManager configManager)
+	ClanRankLedgerConfig provideConfig(ConfigManager configManager)
 	{
-		return configManager.getConfig(ClanPromotionsConfig.class);
+		return configManager.getConfig(ClanRankLedgerConfig.class);
 	}
 
 	@Override
@@ -108,13 +108,13 @@ public class ClanPromotionsPlugin extends Plugin
 	{
 		memberListDecorator.setToggleHandler(() ->
 		{
-			configManager.setConfiguration(ClanPromotionsConfig.GROUP, ClanPromotionsConfig.MEMBER_LIST_ONLY_RANK_UPS,
+			configManager.setConfiguration(ClanRankLedgerConfig.GROUP, ClanRankLedgerConfig.MEMBER_LIST_ONLY_RANK_UPS,
 				!config.memberListOnlyRankUps());
 			memberListDirty = true;
 		});
-		panel = new ClanPromotionsPanel(this);
+		panel = new ClanRankLedgerPanel(this);
 		navButton = NavigationButton.builder()
-			.tooltip("Clan Promotions")
+			.tooltip("Clan Rank Ledger")
 			.icon(createIcon())
 			.priority(8)
 			.panel(panel)
@@ -213,7 +213,7 @@ public class ClanPromotionsPlugin extends Plugin
 	@Subscribe
 	public void onConfigChanged(ConfigChanged event)
 	{
-		if (ClanPromotionsConfig.GROUP.equals(event.getGroup()))
+		if (ClanRankLedgerConfig.GROUP.equals(event.getGroup()))
 		{
 			refresh();
 		}
@@ -295,7 +295,7 @@ public class ClanPromotionsPlugin extends Plugin
 
 		Color text = config.loginMessageColor();
 		Color names = config.loginNameColor();
-		ChatMessageBuilder msg = new ChatMessageBuilder().append(text, "Clan Promotions: ");
+		ChatMessageBuilder msg = new ChatMessageBuilder().append(text, "Clan Rank Ledger: ");
 		if (rankUps.isEmpty())
 		{
 			msg.append(text, "No members need a rank up.");
@@ -337,7 +337,7 @@ public class ClanPromotionsPlugin extends Plugin
 
 	private void pushToPanel(List<MemberStatus> results, String message)
 	{
-		ClanPromotionsPanel p = panel;
+		ClanRankLedgerPanel p = panel;
 		if (p == null)
 		{
 			return;
@@ -357,7 +357,7 @@ public class ClanPromotionsPlugin extends Plugin
 		{
 			list.add(name);
 		}
-		configManager.setConfiguration(ClanPromotionsConfig.GROUP, ClanPromotionsConfig.IGNORED_MEMBERS, ConfigText.formatList(list));
+		configManager.setConfiguration(ClanRankLedgerConfig.GROUP, ClanRankLedgerConfig.IGNORED_MEMBERS, ConfigText.formatList(list));
 	}
 
 	public void setIgnoredRank(String title, boolean ignored)
@@ -369,7 +369,7 @@ public class ClanPromotionsPlugin extends Plugin
 		{
 			list.add(title);
 		}
-		configManager.setConfiguration(ClanPromotionsConfig.GROUP, ClanPromotionsConfig.IGNORED_RANKS, String.join(", ", list));
+		configManager.setConfiguration(ClanRankLedgerConfig.GROUP, ClanRankLedgerConfig.IGNORED_RANKS, String.join(", ", list));
 	}
 
 	/** @param date the custom join date, or null to go back to the in-game date */
@@ -382,7 +382,7 @@ public class ClanPromotionsPlugin extends Plugin
 		{
 			dates.put(name, date);
 		}
-		configManager.setConfiguration(ClanPromotionsConfig.GROUP, ClanPromotionsConfig.JOIN_DATE_OVERRIDES, ConfigText.formatDates(dates));
+		configManager.setConfiguration(ClanRankLedgerConfig.GROUP, ClanRankLedgerConfig.JOIN_DATE_OVERRIDES, ConfigText.formatDates(dates));
 	}
 
 	public String createShareCode()
@@ -432,13 +432,13 @@ public class ClanPromotionsPlugin extends Plugin
 
 		if (s.getRankRules() != null && !ConfigText.parseRules(s.getRankRules()).isEmpty())
 		{
-			configManager.setConfiguration(ClanPromotionsConfig.GROUP, ClanPromotionsConfig.RANK_RULES, s.getRankRules());
+			configManager.setConfiguration(ClanRankLedgerConfig.GROUP, ClanRankLedgerConfig.RANK_RULES, s.getRankRules());
 		}
-		configManager.setConfiguration(ClanPromotionsConfig.GROUP, ClanPromotionsConfig.IGNORED_RANKS,
+		configManager.setConfiguration(ClanRankLedgerConfig.GROUP, ClanRankLedgerConfig.IGNORED_RANKS,
 			String.join(", ", ConfigText.parseList(String.join("\n", ignoredRanks))));
-		configManager.setConfiguration(ClanPromotionsConfig.GROUP, ClanPromotionsConfig.IGNORED_MEMBERS,
+		configManager.setConfiguration(ClanRankLedgerConfig.GROUP, ClanRankLedgerConfig.IGNORED_MEMBERS,
 			ConfigText.formatList(ConfigText.parseList(String.join("\n", ignoredMembers))));
-		configManager.setConfiguration(ClanPromotionsConfig.GROUP, ClanPromotionsConfig.JOIN_DATE_OVERRIDES, ConfigText.formatDates(dates));
+		configManager.setConfiguration(ClanRankLedgerConfig.GROUP, ClanRankLedgerConfig.JOIN_DATE_OVERRIDES, ConfigText.formatDates(dates));
 	}
 
 	// ---------------------------------------------------------------- misc

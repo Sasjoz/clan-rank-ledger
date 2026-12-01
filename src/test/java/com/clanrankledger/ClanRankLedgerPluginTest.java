@@ -1,13 +1,13 @@
-package com.clanpromotions;
+package com.clanrankledger;
 
 import net.runelite.client.RuneLite;
 import net.runelite.client.externalplugins.ExternalPluginManager;
 
-public class ClanPromotionsPluginTest
+public class ClanRankLedgerPluginTest
 {
 	public static void main(String[] args) throws Exception
 	{
-		ExternalPluginManager.loadBuiltin(ClanPromotionsPlugin.class);
+		ExternalPluginManager.loadBuiltin(ClanRankLedgerPlugin.class);
 		RuneLite.main(args);
 	}
 }

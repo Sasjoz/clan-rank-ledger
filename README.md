@@ -1,4 +1,4 @@
-# Clan Promotions
+# Clan Rank Ledger
 
 A RuneLite plugin for clan staff that shows which members are due a rank up based on how long they have been in the clan.
 

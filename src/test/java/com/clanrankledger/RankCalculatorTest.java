@@ -1,4 +1,4 @@
-package com.clanpromotions;
+package com.clanrankledger;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
@@ -13,7 +13,7 @@ import org.junit.Test;
 public class RankCalculatorTest
 {
 	private static final LocalDate TODAY = LocalDate.of(2026, 12, 1);
-	private static final List<RankRule> RULES = ConfigText.parseRules(ClanPromotionsConfig.DEFAULT_RULES);
+	private static final List<RankRule> RULES = ConfigText.parseRules(ClanRankLedgerConfig.DEFAULT_RULES);
 	private static final Map<String, Integer> TITLES = new HashMap<>();
 
 	static

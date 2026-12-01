@@ -1,4 +1,4 @@
-package com.clanpromotions;
+package com.clanrankledger;
 
 import java.time.DateTimeException;
 import java.time.LocalDate;

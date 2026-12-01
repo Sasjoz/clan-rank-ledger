@@ -1,4 +1,4 @@
-package com.clanpromotions;
+package com.clanrankledger;
 
 import java.awt.Color;
 import net.runelite.client.config.Config;
@@ -6,8 +6,8 @@ import net.runelite.client.config.ConfigGroup;
 import net.runelite.client.config.ConfigItem;
 import net.runelite.client.config.ConfigSection;
 
-@ConfigGroup(ClanPromotionsConfig.GROUP)
-public interface ClanPromotionsConfig extends Config
+@ConfigGroup(ClanRankLedgerConfig.GROUP)
+public interface ClanRankLedgerConfig extends Config
 {
 	// Kept from the plugin's original name so existing settings are not lost.
 	String GROUP = "clanrankup";

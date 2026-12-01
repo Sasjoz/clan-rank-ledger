@@ -1,4 +1,4 @@
-package com.clanpromotions;
+package com.clanrankledger;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonParseException;
@@ -61,7 +61,7 @@ public class SharedSettings
 		int idx = code.indexOf(PREFIX);
 		if (idx < 0)
 		{
-			throw new IllegalArgumentException("Not a Clan Promotions share code");
+			throw new IllegalArgumentException("Not a Clan Rank Ledger share code");
 		}
 		code = code.substring(idx + PREFIX.length());
 

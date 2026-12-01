@@ -1,4 +1,4 @@
-package com.clanpromotions;
+package com.clanrankledger;
 
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;

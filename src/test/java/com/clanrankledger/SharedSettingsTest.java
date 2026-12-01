@@ -1,4 +1,4 @@
-package com.clanpromotions;
+package com.clanrankledger;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -15,7 +15,7 @@ public class SharedSettingsTest
 	{
 		SharedSettings s = new SharedSettings();
 		s.setClan("Kermaperseet");
-		s.setRankRules(ClanPromotionsConfig.DEFAULT_RULES);
+		s.setRankRules(ClanRankLedgerConfig.DEFAULT_RULES);
 		s.setIgnoredRanks(Arrays.asList("Wrath", "Justiciar"));
 		s.setIgnoredMembers(Arrays.asList("0nyXi"));
 		s.getJoinDates().put("Alch Ayda", "2024-02-03");

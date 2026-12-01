@@ -1,4 +1,4 @@
-package com.clanpromotions;
+package com.clanrankledger;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -47,7 +47,7 @@ class MemberListDecorator
 	};
 
 	private final Client client;
-	private final ClanPromotionsConfig config;
+	private final ClanRankLedgerConfig config;
 
 	private final Map<Widget, TextState> texts = new IdentityHashMap<>();
 	private final Map<Widget, LayoutState> layouts = new IdentityHashMap<>();
@@ -94,7 +94,7 @@ class MemberListDecorator
 	}
 
 	@Inject
-	MemberListDecorator(Client client, ClanPromotionsConfig config)
+	MemberListDecorator(Client client, ClanRankLedgerConfig config)
 	{
 		this.client = client;
 		this.config = config;

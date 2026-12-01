@@ -1,4 +1,4 @@
-package com.clanpromotions;
+package com.clanrankledger;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -41,15 +41,15 @@ import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.PluginPanel;
 
-class ClanPromotionsPanel extends PluginPanel
+class ClanRankLedgerPanel extends PluginPanel
 {
 	private static final Color RANK_UP_COLOR = new Color(0x3CFF3C);
 	private static final Color MUTED_COLOR = ColorScheme.LIGHT_GRAY_COLOR.darker();
 	private static final Color WARN_COLOR = new Color(0xFFB347);
 
-	private final ClanPromotionsPlugin plugin;
+	private final ClanRankLedgerPlugin plugin;
 
-	private final JLabel titleLabel = new JLabel("Clan Promotions");
+	private final JLabel titleLabel = new JLabel("Clan Rank Ledger");
 	private final JLabel summaryLabel = new JLabel(" ");
 	private final JTextField searchField = new JTextField();
 	private final JCheckBox onlyRankUps = new JCheckBox("Only members needing a rank up", true);
@@ -59,7 +59,7 @@ class ClanPromotionsPanel extends PluginPanel
 
 	private List<MemberStatus> all = Collections.emptyList();
 
-	ClanPromotionsPanel(ClanPromotionsPlugin plugin)
+	ClanRankLedgerPanel(ClanRankLedgerPlugin plugin)
 	{
 		super(false);
 		this.plugin = plugin;
@@ -195,7 +195,7 @@ class ClanPromotionsPanel extends PluginPanel
 
 	void update(String clanName, List<MemberStatus> statuses, String message)
 	{
-		titleLabel.setText(clanName != null ? clanName : "Clan Promotions");
+		titleLabel.setText(clanName != null ? clanName : "Clan Rank Ledger");
 		all = new ArrayList<>(statuses);
 		all.sort(Comparator
 			.comparing((MemberStatus s) -> !s.needsRankUp())
@@ -334,11 +334,11 @@ class ClanPromotionsPanel extends PluginPanel
 		}
 		if (sb.length() == 0)
 		{
-			JOptionPane.showMessageDialog(this, "Nobody needs a rank up right now.", "Clan Promotions", JOptionPane.INFORMATION_MESSAGE);
+			JOptionPane.showMessageDialog(this, "Nobody needs a rank up right now.", "Clan Rank Ledger", JOptionPane.INFORMATION_MESSAGE);
 			return;
 		}
 		copyToClipboard(sb.toString().trim());
-		JOptionPane.showMessageDialog(this, "Rank-up list copied to clipboard.", "Clan Promotions", JOptionPane.INFORMATION_MESSAGE);
+		JOptionPane.showMessageDialog(this, "Rank-up list copied to clipboard.", "Clan Rank Ledger", JOptionPane.INFORMATION_MESSAGE);
 	}
 
 	private void exportSettings()
