@@ -122,6 +122,7 @@ class ClanRankLedgerPanel extends PluginPanel
 			}
 		});
 
+		showFilter.setSelectedItem(SHOW_ATTENTION);
 		showFilter.setFont(FontManager.getRunescapeSmallFont());
 		showFilter.addActionListener(e -> applyFilter());
 
