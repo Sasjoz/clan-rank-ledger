@@ -188,7 +188,7 @@ public interface ClanRankLedgerConfig extends Config
 	)
 	default Color tooHighColor()
 	{
-		return new Color(0xFF8C42);
+		return new Color(0xFF0000);
 	}
 
 	@ConfigItem(

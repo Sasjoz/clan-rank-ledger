@@ -45,7 +45,7 @@ import net.runelite.client.ui.PluginPanel;
 class ClanRankLedgerPanel extends PluginPanel
 {
 	private static final Color RANK_UP_COLOR = new Color(0x3CFF3C);
-	private static final Color TOO_HIGH_COLOR = new Color(0xFF8C42);
+	private static final Color TOO_HIGH_COLOR = new Color(0xFF0000);
 
 	private static final String SHOW_RANK_UPS = "Needs a rank up";
 	private static final String SHOW_TOO_HIGH = "Ranked higher than expected";
