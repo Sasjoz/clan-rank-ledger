@@ -358,10 +358,6 @@ class MemberListDecorator
 		{
 			color = config.highlightColor().getRGB() & 0xFFFFFF;
 		}
-		else if (mode == MemberListFilter.TOO_HIGH)
-		{
-			color = config.tooHighColor().getRGB() & 0xFFFFFF;
-		}
 		else
 		{
 			color = BUTTON_TEXT_COLOR;

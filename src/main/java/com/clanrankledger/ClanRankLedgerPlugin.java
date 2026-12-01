@@ -108,11 +108,7 @@ public class ClanRankLedgerPlugin extends Plugin
 	{
 		memberListDecorator.setToggleHandler(() ->
 		{
-			MemberListFilter next = MemberListFilter.values()[(config.memberListFilter().ordinal() + 1) % MemberListFilter.values().length];
-			if (next == MemberListFilter.TOO_HIGH && !config.flagTooHigh())
-			{
-				next = MemberListFilter.ALL;
-			}
+			MemberListFilter next = config.memberListFilter() == MemberListFilter.ALL ? MemberListFilter.RANK_UPS : MemberListFilter.ALL;
 			configManager.setConfiguration(ClanRankLedgerConfig.GROUP, ClanRankLedgerConfig.MEMBER_LIST_FILTER, next);
 			memberListDirty = true;
 		});
